@@ -1,91 +1,87 @@
 # Branch Appointment System
-## Brief
-- Branch Appointment system is the system that allows customers to schedule appointments in a branch.
-- The customers:
-  - Register to the system
-  - Schedule appointments
-    - Create an appointment
-      - The customer can select the slot(optional) they prefer if they want an appointment at the specific time.
-    - Cancel an appointment
-      - The customer can cancel appointment which includes a reason why the appointment was cancelled.
-      - The cancellation can happen any time even if the branch has confirmed the appointment.
-- Branch Admins:
-  - Confirm appointment
-    - An email is sent to the customer stating that the appointment has been confirmed.
-  - Cancel
-    - Admins can cancel appointments with with the reason that will be sent to the customer on the cancellation notification
-- Notifications
-  - Notifications are sent when:
-    - The customer makes an appointment.
-    - The admin confirms an appointment.
-    - The admin cancels an appointment
-- Appointment statuses:
-  - `PENDING CONFIRMATION` - The status when the customer has made an appointment.
-  - `CONFIRMED` - The status when the admin has confirmed the appointment.
-  - `CANCELLED` - The status when admin or customer cancel the appointments.
+
+A microservices-based system that enables customers to schedule, manage, and receive notifications for branch appointments.
+
+---
+
+## Overview & Core Features
+
+### Customers
+* **Account Management:** Register and authenticate into the system.
+* **Schedule Appointments:** Create new appointments with the option to select a preferred time slot.
+* **Cancel Appointments:** Cancel existing appointments at any time—even after branch confirmation—by providing a cancellation reason.
+
+### Branch Admins
+* **Confirm Appointments:** Approve customer appointment requests, triggering a confirmation email to the customer.
+* **Cancel Appointments:** Cancel appointments with a reason that is automatically included in the customer's cancellation notification.
+
+### Notifications & Statuses
+Automated email notifications are dispatched whenever a customer creates an appointment, or when an admin confirms or cancels one.
+
+| Status | Description |
+| :--- | :--- |
+| `PENDING CONFIRMATION` | Initial state when a customer submits an appointment request. |
+| `CONFIRMED` | Set when a branch admin approves the appointment. |
+| `CANCELLED` | Set when either the customer or branch admin cancels the appointment. |
+
+---
+
+## Prerequisites & Setup Order
+
+Before starting any of the core microservices, ensure your environment is configured and the foundational infrastructure, libraries, and configuration services are running in the following order:
+
+### 1. System Prerequisites
+* **Docker & Docker Compose:** Must be installed and running on your machine.
+
+### 2. Infrastructure Initialization (Docker Compose)
+Start the foundational infrastructure (databases, Kafka, etc.) first using the initialization compose file:
+* **Docker Compose File:** [init/docker-compose.yaml](https://github.com/Menelis/appointment_system-auth-server/blob/feature/clean-up/init/docker-compose.yaml)
+
+```bash
+docker compose -f init/docker-compose.yaml up -d
+```
+
+> **Note:** Ensure the required Kafka topic `{env}-appointment-notifications` is created so appointment and authentication notification events can flow properly.
+
+### 3. Shared Libraries & Build Dependencies
+If you are building the Java services from source (rather than pulling pre-built public images), clone and build/publish these dependencies to your local Maven repository (`mvn clean install`) or artifact registry first:
+* **Shared Library:** [lib-appointment-system-shared](https://github.com/Menelis/lib-appointment-system-shared) — Contains shared utilities and [Protobuf](https://protobuf.dev/) definitions used for inter-service communication.
+* **Code Formatting & Checkstyle Rules:** [lib-java-code-format](https://github.com/Menelis/lib-java-code-format) — Required by Maven build plugins for code style verification.
+
+### 4. Centralized Configuration
+Start the Config Server before booting the business microservices so they can fetch their environment properties:
+* **Config Repository:** [appointment_system-config](https://github.com/Menelis/appointment_system-config) — Stores externalized configuration files for all services.
+* **Config Server:** [appointment_system-config-server](https://github.com/Menelis/appointment_system-config-server) — Serves configuration properties from the config repository to each microservice at startup.
+
+---
 
 ## Architecture
- - The Branch Appointment System is developed using microservice architecture. The advantage of using this architecture is that:
-   - It makes applications easier to scale and faster to develop
-   - Microservices are smaller and independently deployable.
-   - It's easier to manage bug fixes and future releases
- - The following kafka topic must be created in order for the whole appointment flow to work:
-   - Topic: ``{env}-appointment-notifications``
-   - The appointment system uses kafka for any notification that is sent to the customers about their appointments.
- - The appointment system consists of the 4 microservices. Each service manages it's own database.
-   - Auth Service
-     - This service is responsible for user management.
-       - Registration of users
-       - Sign in of using
-       - Issuing access tokens
-       - Password recovery
-     - This service is deployed separately since it can also be replaced with any external identity provider like [KEYCLOACK](https://www.keycloak.org/)
-     - [Auth Service README.md](https://github.com/Menelis/appointment_system-auth-server/blob/main/README.md)
-   - Branch Service
-     - This service is responsible for any information regarding a branch
-     - Only admins can create or update branches
-     - [Branch Service README.md](https://github.com/Menelis/appointment_system-branch-service/blob/main/README.md)
-   - Appointment service
-     - This service is responsible for managing appointments:
-       - Scheduling of appointment
-       - Managing(confirm and cancellation) appointments
-     - [Appointment Service README.md](https://github.com/Menelis/appointment_system-appointment-service/blob/main/README.md)
-   - Notification Service
-     - This service is responsible for sending out notification via email.
-     - It read notification events from [Kafka](https://kafka.apache.org/) that is sent by other services. For example:
-       - Auth Service
-         - Sends an email when the user register for email confirmation.
-         - Send an email for password recovery
-       - Appointment Service
-         - Sends an email when the customer schedule an appointment.
-         - Sends and email when an admin confirm/cancel an appointment.
-     - [Notification Service README.md](https://github.com/Menelis/appointment_system-notification-service)
- - Communication between microservices
-   - [gRPC](https://grpc.io/) - A widely used for communication between internal microservices due to it's high performance and it's polyglot nature.
-     - It uses HTTP/2 for transport, which enables features like multiplexing for reduced latency, and Protocol Buffers (protobuf) for efficient, binary serialization instead of text-based formats like JSON.
-   - Services that request data from other services are clients
-   - Services that serves data to other service are servers
-   - Two examples in Appointment System
-     1. Client - Appointment Service - Appointment System require information about the user and branch when sending notifications to the customer
-     2. Servers
-        1. Auth Service - This service is a server to serve appointment service with customer details
-        2. Branch Service - This service is a server to serve appointment service with branch details.
- - Other Components
-   - API Gateway
-     - A server that acts as intermediary, a single point of entry for clients(UI) communicating with backend services.
-     - It performs routing for client to their required backend services without client needing to know each microservice url.
-     - [API Gateway README.md](https://github.com/Menelis/appointment_system-gateway/blob/main/README.md)
-   - UI
-     - This is the Frond End for users(admin and customers) to schedule appointments.
-     - It communicates with backend services via API Gateway
-     - It makes request to Auth Service for access tokens
-     - [UI README.md](https://github.com/Menelis/appointment_system-ui/blob/main/README.md)
-   - Shared Library
-     - A class library for common functionality between microservices.
-     - Any logic that can be used by multiple microservice must be defined in this shared library. For example:
-       - [Protobuf](https://protobuf.dev/) messages for communication between services reside on this shared library.
-     - **If you are not using public images that are referenced on java service, this library must be pushed to artifacts repository in order for java services to include it in build when running workflows.**
-## Diagram architecture
+
+The system uses a **microservices architecture** with database-per-service isolation, allowing independent scaling, faster development cycles, and isolated deployments.
+
+### Core Microservices
+* **Auth Service** ([README](https://github.com/Menelis/appointment_system-auth-server/blob/main/README.md))
+    * Handles user registration, login, access token issuance, and password recovery.
+    * Decoupled by design so it can be swapped with an external Identity Provider such as [Keycloak](https://www.keycloak.org/).
+* **Branch Service** ([README](https://github.com/Menelis/appointment_system-branch-service/blob/main/README.md))
+    * Manages branch details and availability. Only admins can create or update branches.
+* **Appointment Service** ([README](https://github.com/Menelis/appointment_system-appointment-service/blob/main/README.md))
+    * Handles appointment scheduling, confirmations, and cancellations.
+* **Notification Service** ([README](https://github.com/Menelis/appointment_system-notification-service))
+    * Consumes events from [Apache Kafka](https://kafka.apache.org/) to dispatch transactional emails (account verification, password recovery, appointment creation, confirmations, and cancellations).
+
+### Inter-Service Communication (gRPC)
+Internal synchronous communication uses [gRPC](https://grpc.io/) over HTTP/2 with Protocol Buffers for low-latency, strongly typed binary serialization:
+* **gRPC Client:** **Appointment Service** requests customer and branch details before publishing notification events.
+* **gRPC Servers:** **Auth Service** (serves customer details) and **Branch Service** (serves branch details).
+
+### Gateway & Frontend
+* **API Gateway** ([README](https://github.com/Menelis/appointment_system-gateway/blob/main/README.md)) — Single entry point that routes client requests to the appropriate backend microservices.
+* **Frontend UI** ([README](https://github.com/Menelis/appointment_system-ui/blob/main/README.md)) — Web interface for customers and branch admins. Authenticates against the Auth Service and communicates with backend services via the API Gateway.
+
+---
+
+## Architecture Diagram
 ![Appointment System](https://github.com/Menelis/appointment_system-auth-server/blob/main/diagram_v1.png)
 
 ## UI Preview
