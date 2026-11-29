@@ -3,6 +3,7 @@ management:
     health:
       probes:
         enabled: true
+
   health:
     livenessstate:
       enabled: true
@@ -12,5 +13,24 @@ management:
 spring:
   application:
     name: @project.artifactId@
+
   config:
-    import: optional:configserver:http://config-server:8888;configtree:/vault/secret
+    import:
+      - optional:configserver:http://localhost:8888
+      - vault://secret/appointment-system/shared/dev
+      - vault://secret/appointment-system/auth-service/dev
+  cloud:
+    vault:
+      uri: http://localhost:8200
+      authentication: TOKEN
+      token: ${VAULT_TOKEN}
+      kv:
+        enabled: true
+        backend: secret
+        default-context: ""
+        application-name: ""
+
+#logging:
+#  level:
+#    org.springframework.cloud.vault: TRACE
+#    org.springframework.vault: TRACE
