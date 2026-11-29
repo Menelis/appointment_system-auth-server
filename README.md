@@ -1,145 +1,103 @@
-# Appointment Authentication Service
-- This is the service responsible for managing:
-  - User Registration
-  - Password Recovery
-  - Generate access tokens
-- It is build on top of [Spring Authorization Server](https://spring.io/projects/spring-authorization-server) making use of user details persisted on the managed db.
-  - Spring Authorization Server allows users to be persisted to any dbms. All it needs it the ``UserDetailsService`` to authenticate users and ``PasswordEncoder`` to salt passwords on the bean.
-- The tables for OAuth2 Server Authorization clients are persisted to db using [Flyway](https://www.red-gate.com/products/flyway/)
-  - The public client is preloaded on application start for UI.
-- Services that require data from this service must be clients that make requests using [gRPC](https://grpc.io/) protocol.
+# Appointment System Auth Server
 
-### Existing public Docker Image
-- There is an already existing public image you can use without building the new one if you not making code changes:
-  - Image - ```docker.io/menelismthembu12/appointment-auth-server```
-  - Tag - ```1.0.5```
-- The service allows config to be externalized using config-server.
-  - The seeded admin user for testing if admin can ``CONFIRM`` or ``CANCEL`` appointment. Customers can register via the system
-```json
-{
-  "firstName": "user",
-  "lastName": "admin",
-  "email": "user@admin.com",
-  "contactNo": "1234569875",
-  "password": "useradmin$$$1234"
-}
+Centralized OAuth 2.1 / OpenID Connect authorization server for the **Appointment Booking System** microservices ecosystem, built with Spring Boot and Spring Authorization Server. It manages user authentication, role-based access control (RBAC), token issuance, and OAuth2 registered client provisioning, while sourcing externalized configuration and secrets from Spring Cloud Config Server and HashiCorp Vault.
+
+## Capabilities & Architecture
+
+* **Core Responsibilities:**
+  * User Registration
+  * Password Recovery
+  * Access Token Generation
+* **Authentication & Persistence:**
+  * Built on top of [Spring Authorization Server](https://spring.io/projects/spring-authorization-server), leveraging user details persisted in the managed database.
+  * Supports persisting users to any DBMS by providing a `UserDetailsService` bean to authenticate users and a `PasswordEncoder` bean to salt and hash passwords.
+* **Database Migrations & Client Preloading:**
+  * Database tables for OAuth2 Authorization Server clients are managed and persisted using [Flyway](https://www.red-gate.com/products/flyway/).
+  * The public OAuth2 client for the UI is preloaded on application startup via `DatabaseInitializer`.
+* **Inter-Service Communication:**
+  * Downstream services requiring data from the auth server must act as clients communicating over the [gRPC](https://grpc.io/) protocol.
+
+---
+
+## Tech Stack & Dependencies
+
+* **Java:** 25
+* **Spring Boot:** 4.1.2
+* **Spring Cloud:** 2025.1.4 (`spring-cloud-starter-config`, `spring-cloud-starter-vault-config`)
+* **Security & Auth:** Spring Security, [Spring Authorization Server](https://spring.io/projects/spring-authorization-server) (`spring-boot-starter-oauth2-authorization-server`)
+* **Database & Migrations:** PostgreSQL, Spring Data JDBC (`spring-boot-starter-data-jdbc`), [Flyway](https://www.red-gate.com/products/flyway/) (`flyway-database-postgresql`), H2 (test scope)
+* **Messaging & RPC:** Apache Kafka (`spring-boot-starter-kafka`), [gRPC](https://grpc.io/) Server (`spring-boot-starter-grpc-server`)
+* **API Documentation:** SpringDoc OpenAPI (`springdoc-openapi-starter-webmvc-ui` 3.2.0)
+* **Observability:** Spring Boot Actuator (`health`, `probes` with liveness & readiness states)
+* **Internal Shared Libraries:**
+  * `co.appointment.shared:appointment-system-shared:1.0.0`
+  * `za.co:code-format:1.0.0`
+* **Build & Code Quality:**
+  * Maven (`spring-boot-maven-plugin`)
+  * Checkstyle (`maven-checkstyle-plugin` 3.6.0 with `custom_check_style.xml`)
+  * Spotless (`spotless-maven-plugin` 3.10.4 with Palantir Java Format 2.102.0 and POM sorting)
+
+---
+
+## Configuration Overview
+
+* **Application Name:** `@project.artifactId@` (resolved via Maven resource filtering, e.g., `auth-server`)
+* **Server Binding:** `127.0.0.1:9000` (`http://localhost:9000`)
+* **Config Server URI:** `http://localhost:8888` (`spring.config.import: configserver:http://localhost:8888`)
+* **HashiCorp Vault:**
+  * **URI:** `http://localhost:8200`
+  * **Authentication:** `TOKEN` (`${VAULT_TOKEN}`)
+  * **KV Backend:** `secret` (`default-context` and `application-name` disabled/empty in favor of explicit `spring.config.import` paths)
+  * **Vault Paths Imported:**
+    * `vault://secret/appointment-system/shared/dev`
+    * `vault://secret/appointment-system/auth-service/dev`
+* **Startup Database Seeding (`DatabaseInitializer`):**
+  * **Default Roles:** Seeds `ADMIN`, `TELLER`, and `CUSTOMER` roles via `RoleRepository` if not already present.
+  * **OAuth2 Registered Clients:** Reads client definitions from `AppConfigProperties`, validates required fields (`clientId`, authentication methods, grant types, redirect URIs), encodes client secrets, configures PKCE (`requireProofKey`) and token TTLs (access token in minutes, refresh token in days), and persists new clients (including the preloaded UI public client) to `RegisteredClientRepository`.
+* **Actuator Endpoints Exposed:** `/actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`
+
+---
+
+## Prerequisites
+
+* JDK 25+
+* Maven 3.9+ (or Maven Wrapper)
+* Running instance of **Spring Cloud Config Server** (`http://localhost:8888`)
+* Running instance of **HashiCorp Vault** (`http://localhost:8200`) with the following required KV secrets loaded:
+  * `db_password` at `secret/appointment-system/shared/dev`
+  * `appointment_client_secret` at `secret/appointment-system/auth-service/dev`
+* Running instances of **PostgreSQL** and **Apache Kafka**
+* Access to internal Maven artifacts (`co.appointment.shared:appointment-system-shared` and `za.co:code-format`)
+
+---
+
+## Environment Variables
+
+Before starting the server, configure the following required environment variables:
+
+| Variable | Required | Example Value | Description |
+| :--- | :---: | :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | Yes | `default` | Active Spring profile(s) for the auth server. |
+| `SPRING_CLOUD_CONFIG_LABEL` | Yes | `dev` | Git branch/label used by Spring Cloud Config Server to load the configuration. |
+| `VAULT_TOKEN` | Yes | `hvs.xxxxxxxxxxxxxxxxxxxx` | Authentication token used to read secrets from HashiCorp Vault. |
+
+---
+
+## Running the Application
+
+The server binds locally to **`127.0.0.1:9000`**.
+
+### Windows
+```shell
+SET SPRING_PROFILES_ACTIVE=default
+SET SPRING_CLOUD_CONFIG_LABEL=dev
+SET VAULT_TOKEN=hvs.xxxxxxxxxxxxxxxxxxxx
+mvn spring-boot:run
 ```
-```yaml
-infrastructure:
-  env: dev
-  DB:
-    USERNAME: {db_username}
-    PASSWORD: {db_username}
-
-spring:
-  application:
-    name: auth-server
-  cloud:
-    config:
-      enabled: false
-  datasource:
-    url: jdbc:postgresql://localhost:5432/{auth_db}
-    username: ${infrastructure.DB.USERNAME}
-    password: ${infrastructure.DB.PASSWORD}
-  flyway:
-    schemas: public
-    baseline-version: 2.0.0 # The increment is based on existing tables
-    baseline-description: Base Migration
-    enabled: true
-    baseline-on-migrate: true
-    ignore-migration-patterns:
-      - "*:missing"
-    clean-disabled: false
-  jpa:
-    hibernate:
-      ddl-auto: update
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
-        enable_lazy_load_no_trans: true
-  kafka:
-    bootstrap-servers:
-      - localhost:9092
-      - localhost:9093
-      - localhost:9094
-      - localhost:9095
-      - localhost:9096
-      - localhost:9097
-    producer:
-      acks: -1
-      batch-size: 100
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      compression-type: zstd
-springdoc:
-  api-docs:
-    path: /auth-service/v3/api-docs
-  swagger-ui:
-    path: /auth-service/swagger-ui.html
-    operations-sorter: method
-    doc-expansion: none
-
-app:
-  email-template:
-    verify-email-template: Hi %s,<br/><br/> Welcome to Appointment System.To complete registration process click <a href='%s'>here</a> to verify your account.<br/></br/><br/><br/> %s
-    reset-password-email-template: Hi %s,<br/><br/> We have received your request to reset your password.Please click <a href='%s'>here</a> to reset your password.<br/></br/><br/> %s
-  cors:
-    allowed-origins:
-      - http://ui:4200
-    allowed-methods:
-      - POST
-      - GET
-      - PUT
-      - OPTIONS
-      - DELETE
-      - PATCH
-    allowed-headers:
-      - "*"
-    max-age: 3600
-  white-list:
-    - "/auth-service/v3/api-docs/**"
-    - "/auth-service/swagger-ui/**"
-    - "/api/v1/auth/**"
-  custom-exposed-endpoints:
-    - "/api/v1/auth/**"
-  open-api:
-    info:
-      title: Appointment Auth Service {infrastructure.env}
-      description: Appointment Authentication Service
-      version: 1.0.0
-  verification-token:
-    expiration-ms: 86400000
-  kafka:
-    notification-topic: {infrastructure.env}-appointment-notifications
-  encryption-key: "{encryption key}"
-  registered-clients:
-    -
-      # Public Client for UI
-      client-id: {infrastructure.env}-appointment-ui-client
-      client-authentication-methods:
-        - "none"
-      authorization-grant-types:
-        - "authorization_code"
-        - "refresh_token"
-      redirect-uris:
-        - "http://ui:4200/callback"
-      post-logout-redirect-uris:
-        - "http://ui:4200/account/sign-out"
-      scopes:
-        - "openid"
-        - "profile"
-        - "email"
-      client-settings:
-        require-proof-of-key: true
-      token-setting:
-        access-token-time-to-live: 120 # in minutes
-        refresh-token-time-to-live: 1 # in days
-  client-url: http://ui:4200/# #The hash represent hashLocationStrategy used by angular
-# gRPC Server Config
-grpc:
-  server:
-    port: 9090
+### Linux / macOS
+```shell
+export SPRING_PROFILES_ACTIVE=default
+export SPRING_CLOUD_CONFIG_LABEL=dev
+export VAULT_TOKEN=hvs.xxxxxxxxxxxxxxxxxxxx
+mvn spring-boot:run
 ```
-

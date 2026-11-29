@@ -52,6 +52,7 @@ public class AppConfigProperties {
     @Data
     public static class RegisteredClientSetting {
         private String clientId;
+        private String clientName;
         private String clientSecret;
         private Set<String> scopes = new HashSet<>();
         private Collection<String> authorizationGrantTypes = new HashSet<>();

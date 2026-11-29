@@ -3,8 +3,6 @@ package co.appointment;
 import co.appointment.config.AppConfigProperties;
 import co.appointment.persistence.RoleEntity;
 import co.appointment.persistence.RoleRepository;
-import co.appointment.persistence.UserEntity;
-import co.appointment.persistence.UserRepository;
 import co.appointment.shared.constant.RoleConstants;
 import java.time.Duration;
 import java.util.List;
@@ -35,32 +33,12 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final RegisteredClientRepository registeredClientRepository;
     private final PasswordEncoder passwordEncoder;
     private final AppConfigProperties appConfigProperties;
-    private final UserRepository userRepository;
 
     @Override
     @Transactional
     public void run(final String... args) {
         seedRoles();
         seedRegisteredClients();
-        // seedAdminUser();
-    }
-
-    public void seedAdminUser() {
-        RoleEntity adminRole =
-                roleRepository.findByName(RoleConstants.ADMIN_ROLE).orElse(null);
-        if (adminRole == null) {
-            return;
-        }
-        UserEntity user = UserEntity.builder().build();
-        /*new User("user", "admin", "user@admin.com", "12344", passwordEncoder.encode("useradmin$$$1234"));*/
-        user.setEmailVerified(true);
-        // user.addUserRole(adminRole);
-
-        Optional<UserEntity> userOptional = userRepository.findByEmail(user.getEmail());
-        if (userOptional.isPresent()) {
-            return;
-        }
-        userRepository.save(user);
     }
 
     private void seedRegisteredClients() {
@@ -111,6 +89,9 @@ public class DatabaseInitializer implements CommandLineRunner {
         }
         if (StringUtils.hasText(client.getClientSecret())) {
             registeredClient.clientSecret(passwordEncoder.encode(client.getClientSecret()));
+        }
+        if (StringUtils.hasText(client.getClientName())) {
+            registeredClient.clientName(client.getClientName());
         }
         registeredClient
                 .clientId(client.getClientId())
