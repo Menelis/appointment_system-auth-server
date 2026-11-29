@@ -41,15 +41,16 @@ Centralized OAuth 2.1 / OpenID Connect authorization server for the **Appointmen
 
 ## Configuration Overview
 
-* **Application Name:** `auth-server`
-* **Config Server URI:** `http://localhost:8888`
+* **Application Name:** `@project.artifactId@` (resolved via Maven resource filtering, e.g., `auth-server`)
+* **Server Binding:** `127.0.0.1:9000` (`http://localhost:9000`)
+* **Config Server URI:** `http://localhost:8888` (`spring.config.import: configserver:http://localhost:8888`)
 * **HashiCorp Vault:**
   * **URI:** `http://localhost:8200`
   * **Authentication:** `TOKEN` (`${VAULT_TOKEN}`)
-  * **KV Backend:** `secret`
+  * **KV Backend:** `secret` (`default-context` and `application-name` disabled/empty in favor of explicit `spring.config.import` paths)
   * **Vault Paths Imported:**
-    * `secret/appointment-system/shared/dev`
-    * `secret/appointment-system/auth-service/dev`
+    * `vault://secret/appointment-system/shared/dev`
+    * `vault://secret/appointment-system/auth-service/dev`
 * **Startup Database Seeding (`DatabaseInitializer`):**
   * **Default Roles:** Seeds `ADMIN`, `TELLER`, and `CUSTOMER` roles via `RoleRepository` if not already present.
   * **OAuth2 Registered Clients:** Reads client definitions from `AppConfigProperties`, validates required fields (`clientId`, authentication methods, grant types, redirect URIs), encodes client secrets, configures PKCE (`requireProofKey`) and token TTLs (access token in minutes, refresh token in days), and persists new clients (including the preloaded UI public client) to `RegisteredClientRepository`.
@@ -83,6 +84,8 @@ Before starting the server, configure the following required environment variabl
 ---
 
 ## Running the Application
+
+The server binds locally to **`127.0.0.1:9000`**.
 
 ### Windows
 ```shell
