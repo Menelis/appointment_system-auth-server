@@ -1,5 +1,7 @@
 spring:
   cloud:
+    vault:
+      enabled: false
     config:
       enabled: false
 
@@ -12,9 +14,6 @@ spring:
   grpc:
     server:
       port: 9090
-
-#  flyway:
-#    enabled: false
 
 app:
   email-template:
