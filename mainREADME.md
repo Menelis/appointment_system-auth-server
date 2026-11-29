@@ -45,8 +45,9 @@ docker compose -f init/docker-compose.yaml up -d
 
 ### 3. Shared Libraries & Build Dependencies
 If you are building the Java services from source (rather than pulling pre-built public images), clone and build/publish these dependencies to your local Maven repository (`mvn clean install`) or artifact registry first:
-* **Shared Library:** [lib-appointment-system-shared](https://github.com/Menelis/lib-appointment-system-shared) — Contains shared utilities and [Protobuf](https://protobuf.dev/) definitions used for inter-service communication.
-* **Code Formatting & Checkstyle Rules:** [lib-java-code-format](https://github.com/Menelis/lib-java-code-format) — Required by Maven build plugins for code style verification.
+* **Shared Library:** [lib-appointment-system-shared](https://github.com/Menelis/lib-appointment-system-shared) ([README](https://github.com/Menelis/lib-appointment-system-shared/blob/main/ReadMe.md)) — Contains shared utilities and [Protobuf](https://protobuf.dev/) definitions used for inter-service communication.
+* **Code Formatting & Checkstyle Rules:** [lib-java-code-format](https://github.com/Menelis/lib-java-code-format) ([README](https://github.com/Menelis/lib-java-code-format/blob/main/ReadME.md)) — Required by Maven build plugins for code style verification.
+
 
 ### 4. Centralized Configuration
 Start the Config Server before booting the business microservices so they can fetch their environment properties:
