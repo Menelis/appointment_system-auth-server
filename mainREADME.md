@@ -35,7 +35,7 @@ Before starting any of the core microservices, ensure your environment is config
 
 ### 2. Infrastructure Initialization (Docker Compose)
 Start the foundational infrastructure (databases, Kafka, etc.) first using the initialization compose file:
-* **Docker Compose File:** [init/docker-compose.yaml](https://github.com/Menelis/appointment_system-auth-server/blob/feature/clean-up/init/docker-compose.yaml)
+* **Docker Compose File:** [init/docker-compose.yaml](https://github.com/Menelis/appointment_system-auth-server/blob/main/init/docker-compose.yaml)
 
 ```bash
 docker compose -f init/docker-compose.yaml up -d
