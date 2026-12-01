@@ -19,6 +19,7 @@
         <appointment-system-shared.version>1.0.0</appointment-system-shared.version>
         <springdoc-openapi-starter-webmvc-ui.version>3.2.0</springdoc-openapi-starter-webmvc-ui.version>
         <code-format.version>1.0.0</code-format.version>
+        <aws-msk-iam-auth.version>2.4.0</aws-msk-iam-auth.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -83,6 +84,11 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.msk</groupId>
+            <artifactId>aws-msk-iam-auth</artifactId>
+            <version>${aws-msk-iam-auth.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
