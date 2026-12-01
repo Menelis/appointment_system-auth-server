@@ -16,5 +16,11 @@ echo "Creating Kafka topics..."
   --partitions 3 \
   --replication-factor 1
 
+/opt/kafka/bin/kafka-topics.sh --bootstrap-server "${BOOTSTRAP_SERVER}" \
+  --create --if-not-exists \
+  --topic dev-appointment-notifications-dlt \
+  --partitions 3 \
+  --replication-factor 1
+
 echo "Current Kafka topics:"
 /opt/kafka/bin/kafka-topics.sh --bootstrap-server "${BOOTSTRAP_SERVER}" --list
