@@ -37,11 +37,13 @@ Before starting any of the core microservices, ensure your environment is config
 Start the foundational infrastructure (databases, Kafka, etc.) first using the initialization compose file:
 * **Docker Compose File:** [init/docker-compose.yaml](https://github.com/Menelis/appointment_system-auth-server/blob/main/init/docker-compose.yaml)
 
+> **Note:** The HashiCorp Vault instance in this setup runs in development mode (root-dev-token) solely to verify that microservices can read required secrets from Vault. Because it is configured for development only, all stored Vault data is lost when the container stops. Do not use this configuration in production.
+
 ```bash
 docker compose -f init/docker-compose.yaml up -d
 ```
 
-> **Note:** Ensure the required Kafka topic `{env}-appointment-notifications` is created so appointment and authentication notification events can flow properly.
+> **Note:** Kafka Topics(dev-appointment-notifications,dev-appointment-notifications-dlt) are already created on the created kafka container for flowing system notifications.
 
 ### 3. Shared Libraries & Build Dependencies
 If you are building the Java services from source (rather than pulling pre-built public images), clone and build/publish these dependencies to your local Maven repository (`mvn clean install`) or artifact registry first:
@@ -78,12 +80,40 @@ Internal synchronous communication uses [gRPC](https://grpc.io/) over HTTP/2 wit
 
 ### Gateway & Frontend
 * **API Gateway** ([README](https://github.com/Menelis/appointment_system-gateway/blob/main/README.md)) — Single entry point that routes client requests to the appropriate backend microservices.
-* **Frontend UI** ([README](https://github.com/Menelis/appointment_system-ui/blob/main/README.md)) — Web interface for customers and branch admins. Authenticates against the Auth Service and communicates with backend services via the API Gateway.
-
+* **Frontend UI** ([README](https://github.com/Menelis/appointment_system-ui/blob/main/README.md)) — Web interface allowing customers to register, log in, book appointments, and confirm that a booking has been created successfully. Authenticates against the Auth Service and communicates with backend services via the API Gateway.
 ---
-
+## Running services(in order)
+* Before running application please set these environments variables globally instead of each service:
+  * Windows
+    * `SET SPRING_PROFILES_ACTIVE=default`
+    * `SPRING_CLOUD_CONFIG_LABEL=dev`
+    * `SET VAULT_TOKEN=root-dev-token`
+  * Linux
+    * `export SPRING_PROFILES_ACTIVE=default`
+    * `export SPRING_CLOUD_CONFIG_LABEL=dev`
+    * `export VAULT_TOKEN=root-dev-token`
+* Services in order(once docker containers are up and healthy)
+  * [lib-java-code-format](https://github.com/Menelis/lib-java-code-format)
+    * `mvn clean install`
+  * [lib-appointment-system-shared](https://github.com/Menelis/lib-appointment-system-shared)
+    * `mvn clean install`
+  * [appointment_system-config-server](https://github.com/Menelis/appointment_system-config-server)
+    * `mvn spring-boot:run`
+  * [auth-server](https://github.com/Menelis/appointment_system-auth-server)
+    * `mvn spring-boot:run`
+  * [branch-service](https://github.com/Menelis/appointment_system-branch-service)
+    * `mvn spring-boot:run`
+  * [appointment-service](https://github.com/Menelis/appointment_system-appointment-service)
+    * `mvn spring-boot:run`
+  * [notification-service](https://github.com/Menelis/appointment_system-notification-service)
+    * `mvn spring-boot:run`
+  * [gateway](https://github.com/Menelis/appointment_system-gateway)
+    * `mvn spring-boot:run`
+  * [ui](https://github.com/Menelis/appointment_system-ui)
+    * `ng serve`
 ## Architecture Diagram
 ![Appointment System](https://github.com/Menelis/appointment_system-auth-server/blob/main/diagram_v1.png)
 
 ## UI Preview
 ![Register and schedule an appointment](https://github.com/Menelis/appointment_system-auth-server/blob/main/Appointment%20-%20UI%20user2%20-%20v2.gif)
+
