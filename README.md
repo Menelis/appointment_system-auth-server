@@ -70,19 +70,6 @@ Centralized OAuth 2.1 / OpenID Connect authorization server for the **Appointmen
 * Access to internal Maven artifacts (`co.appointment.shared:appointment-system-shared` and `za.co:code-format`)
 
 ---
-
-## Environment Variables
-
-Before starting the server, configure the following required environment variables:
-
-| Variable | Required | Example Value | Description |
-| :--- | :---: | :--- | :--- |
-| `SPRING_PROFILES_ACTIVE` | Yes | `default` | Active Spring profile(s) for the auth server. |
-| `SPRING_CLOUD_CONFIG_LABEL` | Yes | `dev` | Git branch/label used by Spring Cloud Config Server to load the configuration. |
-| `VAULT_TOKEN` | Yes | `hvs.xxxxxxxxxxxxxxxxxxxx` | Authentication token used to read secrets from HashiCorp Vault. |
-
----
-
 ## Running the Application
 
 ```shell

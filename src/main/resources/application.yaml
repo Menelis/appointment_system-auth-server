@@ -16,7 +16,7 @@ spring:
 
   config:
     import:
-      - configserver:http://localhost:8888
+      - optional:configserver:http://localhost:8888
       - vault://secret/appointment-system/shared/dev
       - vault://secret/appointment-system/auth-service/dev
   cloud:

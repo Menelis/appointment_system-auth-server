@@ -82,6 +82,16 @@ Internal synchronous communication uses [gRPC](https://grpc.io/) over HTTP/2 wit
 * **API Gateway** ([README](https://github.com/Menelis/appointment_system-gateway/blob/main/README.md)) — Single entry point that routes client requests to the appropriate backend microservices.
 * **Frontend UI** ([README](https://github.com/Menelis/appointment_system-ui/blob/main/README.md)) — Web interface allowing customers to register, log in, book appointments, and confirm that a booking has been created successfully. Authenticates against the Auth Service and communicates with backend services via the API Gateway.
 ---
+Before starting all services, these are the global environment variables required to be set instead of setting in each service:
+
+| Variable | Required | Example Value | Description |
+| :--- | :---: | :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | Yes | `default` | Active Spring profile(s) for the auth server. |
+| `SPRING_CLOUD_CONFIG_LABEL` | Yes | `dev` | Git branch/label used by Spring Cloud Config Server to load the configuration. |
+| `VAULT_TOKEN` | Yes | `root-dev-token` | Authentication dev token used to read secrets from HashiCorp Vault. |
+
+---
+
 ## Running services(in order)
 * Before running application please set these environments variables globally instead of each service:
   * Windows

@@ -17,12 +17,10 @@ public class AppConfigProperties {
     private String[] whiteList;
     private String[] customExposedEndpoints;
     private List<RegisteredClientSetting> registeredClients = new ArrayList<>();
-    private String encryptionKey;
     private CorsSettings cors;
     private KafkaSettings kafka;
     private VerificationTokenSettings verificationToken;
     private String clientUrl;
-    private EmailTemplateSetting emailTemplate;
 
     @Data
     public static class KafkaSettings {
@@ -67,11 +65,5 @@ public class AppConfigProperties {
     public static class TokenSetting {
         private long accessTokenTimeToLive = 120;
         private long refreshTokenTimeToLive = 120;
-    }
-
-    @Data
-    public static class EmailTemplateSetting {
-        private String verifyEmailTemplate;
-        private String resetPasswordEmailTemplate;
     }
 }

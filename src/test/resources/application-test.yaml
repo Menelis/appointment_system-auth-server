@@ -13,15 +13,12 @@ spring:
 
   grpc:
     server:
-      port: 9090
+      enabled: false
 
 app:
-  email-template:
-    verify-email-template: Hi %s,<br/><br/> Welcome to Appointment System.To complete registration process click <a href='%s'>here</a> to verify your account.<br/></br/><br/><br/> %s
-    reset-password-email-template: Hi %s,<br/><br/> We have received your request to reset your password.Please click <a href='%s'>here</a> to reset your password.<br/></br/><br/> %s
   cors:
     allowed-origins:
-      - http://localhost:4200
+      - http://localhost
     allowed-methods:
       - POST
       - GET
@@ -50,11 +47,10 @@ app:
     topic:
       outgoing:
         notification: ${infrastructure.ENV}-appointment-notifications
-  encryption-key: "encryption key"
   registered-clients:
     -
       # Public Client for UI
-      client-id: appointment-ui-client
+      client-id: appointment-ui-client-test
       client-authentication-methods:
         - "none"
       authorization-grant-types:
@@ -73,9 +69,7 @@ app:
       token-setting:
         access-token-time-to-live: 120 # in minutes
         refresh-token-time-to-live: 1 # in days
-  client-url: http://localhost:4200
-
-
+  client-url: http://localhost
 
 server:
   port: 8082
