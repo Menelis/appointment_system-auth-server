@@ -85,19 +85,7 @@ Before starting the server, configure the following required environment variabl
 
 ## Running the Application
 
-The server binds locally to **`127.0.0.1:9000`**.
-
-### Windows
 ```shell
-SET SPRING_PROFILES_ACTIVE=default
-SET SPRING_CLOUD_CONFIG_LABEL=dev
-SET VAULT_TOKEN=hvs.xxxxxxxxxxxxxxxxxxxx
 mvn spring-boot:run
 ```
-### Linux / macOS
-```shell
-export SPRING_PROFILES_ACTIVE=default
-export SPRING_CLOUD_CONFIG_LABEL=dev
-export VAULT_TOKEN=hvs.xxxxxxxxxxxxxxxxxxxx
-mvn spring-boot:run
-```
+The server binds locally to **`127.0.0.1:9000`**. With some tweaks on host(Windows) files `http://127.0.0.1	localhost`
