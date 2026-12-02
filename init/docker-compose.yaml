@@ -87,8 +87,6 @@ services:
     networks:
       - appointment-net
 
-
-
   vault:
     image: hashicorp/vault:2.2.2
     container_name: appointment-vault
