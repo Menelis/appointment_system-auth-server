@@ -96,7 +96,7 @@ Before starting all services, these are the global environment variables require
 * Before running application please set these environments variables globally instead of each service:
   * Windows
     * `SET SPRING_PROFILES_ACTIVE=default`
-    * `SPRING_CLOUD_CONFIG_LABEL=dev`
+    * `SET SPRING_CLOUD_CONFIG_LABEL=dev`
     * `SET VAULT_TOKEN=root-dev-token`
   * Linux
     * `export SPRING_PROFILES_ACTIVE=default`
