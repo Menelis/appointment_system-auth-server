@@ -1,6 +1,44 @@
 name: appointment-system
 
 services:
+  keycloak:
+    container_name: appointment_idP
+    image: quay.io/keycloak/keycloak:26.8
+    ports:
+      - 9090:8080
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-password}
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    command:
+      - "start-dev"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - appointment-net
+
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:26.8
+    container_name: appointment-keycloak-init
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-password}
+    volumes:
+      - ./keycloak-init/init-keycloak.sh:/init-keycloak.sh:ro
+    entrypoint: ["/bin/bash", "/init-keycloak.sh"]
+    restart: "no"
+    networks:
+      - appointment-net
+
   postgres:
     image: postgres:17-alpine
     container_name: appointment-postgres
@@ -121,6 +159,7 @@ services:
 volumes:
   postgres_data:
   kafka_data:
+  keycloak_data:
 
 networks:
   appointment-net:
